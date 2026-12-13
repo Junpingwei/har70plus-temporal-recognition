@@ -1,0 +1,18 @@
+{
+  "task": "HAR70+ endpoint recognition, 50 Hz, h=0. Observe all six channels through sample t. Predict only its last label.",
+  "data": "UCI 10.24432/C5CW3D. Independent participant series. Split at dt>40ms. No interpolation.",
+  "main_windows": "100 samples, stride 100, segmented. All model pairs see the same endpoint IDs.",
+  "split": "501-506 -> 507-509; 501-509 -> 510-512; 501-512 -> 513-515; frozen refit on 501-515 -> 516-518.",
+  "prior_exposure": "Original ICID study and another course used the same people. IDs 516-518 are excluded from fitting and model selection in this study. This is not an external cohort.",
+  "core": ["Majority", "RF", "RF_recent", "LSTM", "Transformer", "NoPE"],
+  "primary": "Fixed-seven macro F1 pooled over evaluation endpoints, averaged over three Transformer training seeds, minus the corresponding fixed RF score. Undefined class F1 contributes zero in this aggregate only.",
+  "secondary": ["Present-class macro F1 (positive true support only)", "accuracy", "balanced accuracy", "class metrics with support and false positives", "person-specific and leave-one-person-out contrasts", "pure/mixed, within-class, adjacent endpoints, same-segment elapsed time", "three consecutive post-change decisions on sustained activity bouts"],
+  "fixed_RF": "100 trees, depth 12, minimum leaf 5, balanced_subsample, 3 features per split, seed 42. RF uses 6 means and 6 population SDs. RF_recent adds those statistics over the last 25 observations.",
+  "neural": "LSTM(64) or 2 pre-LN blocks (d32, FF64, 4 heads, GELU). Last-token readout. Dropout 0.1. Transformer has fixed sinusoidal positions; NoPE has none. No future inputs. Standardization fitted on training samples only. Weighted CE proportional to 1/sqrt(n_c). AdamW 0.001, decay 0.0001, batch 128.",
+  "seeds": [17,42,73],
+  "selection": "Choose epochs from 5/10/15/20 using equal means over 2 forward folds and 3 seeds. Separate LSTM selection. Transformer and NoPE share epochs from the mean of their two scores. Ties go to earliest. Never pick a seed. No selection using the test set.",
+  "perturbation": "For each window independently permute its first 99 six-axis rows, leaving the final sample and target fixed. A single PCG64 draw per window, rng seed 4380. Same permutations for all nets. This is an inference stress test, not retraining.",
+  "duration": "Refit the same 12-feature RF per duration. Fixed common 400-sample blocks, stride 400 within each segment, both training and evaluation. Compare trailing 25, 50, 100, 200 and 400 samples (0.5 to 8 seconds). Same endpoints within study, not the primary design.",
+  "transfer": "Exploratory development-only labeled early history controls on 510-512, completely separate from frozen model fits.",
+  "uncertainty": "Retain per-person differences, leave-one-out pooled sensitivity, and all seed scores separately. No window-level confidence interval or significance claim. The three seeds are not additional participants."
+}
